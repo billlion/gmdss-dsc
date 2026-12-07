@@ -143,9 +143,17 @@ class RigController:
                         reservation.bind((host, 0))
                         port = reservation.getsockname()[1]
                     self._log = tempfile.TemporaryFile(mode="w+b")
-                    self._process = subprocess.Popen(
-                        settings.command(port), stdin=subprocess.DEVNULL,
-                        stdout=self._log, stderr=self._log, **_process_options())
+                    command = settings.command(port)
+                    try:
+                        self._process = subprocess.Popen(
+                            command, stdin=subprocess.DEVNULL,
+                            stdout=self._log, stderr=self._log, **_process_options())
+                    except OSError as exc:
+                        raise RigError(
+                            f"Cannot start rigctld executable {command[0]!r}: {exc}. "
+                            "Use Browse or enter the full executable filename without quotes or arguments. "
+                            "A copied command-prompt '>' is not part of the path."
+                        ) from exc
                     deadline = time.monotonic() + max(5, settings.timeout_s * 2)
                     while True:
                         if self._process.poll() is not None:
