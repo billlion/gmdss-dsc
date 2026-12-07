@@ -21,7 +21,13 @@ def main():
         port = sock.getsockname()[1]
     url = f"http://127.0.0.1:{port}"
     credential = base64.b64encode(b"dsc:browser-test-password").decode()
-    with tempfile.TemporaryFile(mode="w+") as log:
+    with tempfile.TemporaryDirectory(prefix="dsc picker ") as picker_tmp, tempfile.TemporaryFile(mode="w+") as log:
+        picker_folder = Path(picker_tmp) / "Program Files" / "Hamlib" / "bin"
+        picker_folder.mkdir(parents=True)
+        picker_executable = picker_folder / "rigctld.exe"
+        # Deliberately not runnable: browsing must only select a filename.
+        picker_executable.write_text("file selection test", encoding="utf-8")
+        (picker_folder / "support.dll").write_text("not selectable", encoding="utf-8")
         process = subprocess.Popen([sys.executable, str(Path(__file__).with_name("web_fixture.py")),
                                     "--port", str(port)], stdout=log, stderr=log)
         try:
@@ -147,6 +153,34 @@ def main():
                 # Reproduce Vic's disabled-button setup. The explanation must
                 # use the connected daemon, not a browser's unsaved settings.
                 phone.get_by_text("Radio connection", exact=True).click()
+                executable_field = phone.get_by_label("rigctld executable or full path", exact=True)
+                executable_field.fill(str(picker_folder.parent))
+                phone.get_by_role("button", name="Browse…", exact=True).click()
+                picker = phone.get_by_role("dialog")
+                expect(picker.get_by_text("Choose rigctld", exact=True)).to_be_visible()
+                picker.get_by_role("row").filter(has_text="bin").get_by_role("checkbox").click()
+                expect(picker.get_by_role("button", name="Open folder", exact=True)).to_be_enabled()
+                picker.get_by_role("button", name="Open folder", exact=True).click()
+                expect(picker.get_by_text("rigctld.exe", exact=True)).to_be_visible()
+                expect(picker.get_by_text("support.dll", exact=True)).to_have_count(0)
+                picker.get_by_role("row").filter(has_text="rigctld.exe").get_by_role("checkbox").click()
+                expect(picker.get_by_role("button", name="Use executable", exact=True)).to_be_enabled()
+                if os.environ.get("DSC_SCREENSHOT_DIR"):
+                    shots = Path(os.environ["DSC_SCREENSHOT_DIR"])
+                    shots.mkdir(parents=True, exist_ok=True)
+                    phone.screenshot(path=str(shots / "picker-phone.png"), animations="disabled")
+                    phone.set_viewport_size({"width": 1280, "height": 900})
+                    phone.screenshot(path=str(shots / "picker-desktop.png"), animations="disabled")
+                    phone.set_viewport_size({"width": 390, "height": 900})
+                picker.get_by_role("button", name="Use executable", exact=True).click()
+                expect(executable_field).to_have_value(str(picker_executable))
+                phone.get_by_role("button", name="Browse…", exact=True).click()
+                expect(picker.get_by_text("rigctld.exe", exact=True)).to_be_visible()
+                picker.get_by_role("button", name="Up one folder", exact=True).click()
+                expect(picker.get_by_text("bin", exact=True)).to_be_visible()
+                picker.get_by_role("button", name="Cancel", exact=True).click()
+                expect(executable_field).to_have_value(str(picker_executable))
+                assert phone.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 ptt_checkbox = phone.get_by_role("checkbox", name="Enable CAT PTT (IC-7100 / dummy)", exact=True)
                 ptt_checkbox.click()
                 expect(ptt_checkbox).to_have_attribute("aria-checked", "false")
@@ -176,6 +210,7 @@ def main():
                 phone.get_by_role("button", name="Connect radio", exact=True).click()
                 expect(phone.get_by_text("Connected", exact=True)).to_be_visible()
                 expect(phone.get_by_role("button", name="Transmit once", exact=True)).to_be_enabled()
+                expect(phone.get_by_role("button", name="Browse…", exact=True)).to_be_disabled()
                 phone.get_by_text("Radio connection", exact=True).click()
                 phone.get_by_role("button", name="Tune USB", exact=True).click()
                 expect(phone.get_by_text("Last readback: 2186.525 kHz USB", exact=False)).to_be_visible()
@@ -222,6 +257,9 @@ def main():
                 phone.reload()
                 expect(phone.get_by_label("DSC frequency (kHz)", exact=True)).to_have_value("8414.500")
                 expect(phone.get_by_role("combobox", name="Saved station", exact=True)).to_have_value("saved-test")
+                phone.get_by_text("Radio connection", exact=True).click()
+                expect(phone.get_by_label("rigctld executable or full path", exact=True)).to_have_value(str(picker_executable))
+                phone.get_by_text("Radio connection", exact=True).click()
                 expect(phone.get_by_text("Automatic updates · every 1 s after each read", exact=False)).to_be_visible()
                 expect(phone.get_by_text("Position fix · fresh", exact=True)).to_be_visible()
                 screenshot_dir = os.environ.get("DSC_SCREENSHOT_DIR")

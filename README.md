@@ -163,6 +163,19 @@ Hamlib separately: it is an executable, not a Python dependency. Debian/Ubuntu:
 the [Hamlib project](https://github.com/Hamlib/Hamlib); on macOS install Hamlib
 with your package manager. Check `rigctld --version`. If it is not on `PATH`,
 enter the full path to `rigctld` / `rigctld.exe` in the browser or profile.
+The **Browse…** button beside the executable field lets you select the installed
+file while retaining the option to type a command or path. It browses the
+computer running DSC, including when you open the interface from a phone.
+Select a folder row and **Open folder**, then select `rigctld.exe` (Windows) or
+`rigctld` (Linux/macOS) and **Use executable**. Windows drives and common install
+folders are available under **Jump to folder**. Selecting a file does not run it.
+Use **List radio models** to check it, and **Save station** to retain the path.
+
+For example, the executable field on Windows might contain
+`C:\Program Files\hamlib-w64-4.7.2\bin\rigctld.exe`. Use the actual installed
+version's directory, with no surrounding quotes or command arguments. The `>`
+at the end of a Windows command prompt is not part of a filename. Keep the
+executable in its Hamlib installation alongside its supporting files.
 An installation path containing spaces is supported; enter the path without
 adding quote characters in the GUI.
 

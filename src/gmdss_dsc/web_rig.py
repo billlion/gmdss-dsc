@@ -20,6 +20,7 @@ class RigPanel:
         self.get_tx, self.set_tx = get_tx, set_tx
         self.presets = list(DSC_FREQUENCIES)
         self.fields = {}
+        self.browsing = False
         profiles, _ = store.read()
         initial = profiles[profile_name] if profile_name else StationProfile()
         station = service.snapshot()["station"]
@@ -90,6 +91,25 @@ class RigPanel:
                     field("remote_id", "Marine Remote ID (decimal; optional)")
                     field("civ_address", "CI-V address (e.g. 0x88; optional)")
                     field("executable", "rigctld executable or full path")
+                    async def browse_executable():
+                        from .web_files import choose_rigctld
+                        if self.browsing:
+                            return
+                        try:
+                            self.browsing = True
+                            self.browse_button.disable()
+                            selected = await choose_rigctld(self.fields["executable"].value)
+                            snapshot = service.snapshot()
+                            if selected and not snapshot["rig_connected"] and not snapshot["rig_busy"]:
+                                self.fields["executable"].set_value(selected)
+                        except Exception as exc:
+                            error(exc)
+                        finally:
+                            self.browsing = False
+                            self.refresh(service.snapshot())
+                    self.browse_button = ui.button("Browse…", icon="folder_open",
+                        on_click=browse_executable).props("outline no-caps")
+                    ui.label("Type a command or choose rigctld on the DSC computer. Use the filename only, without quotes or arguments.").classes("dsc-muted")
                     self.fields["allow_ptt"] = ui.checkbox("Enable CAT PTT (IC-7100 / dummy)",
                                                           value=initial.rig.allow_ptt)
 
@@ -209,6 +229,7 @@ class RigPanel:
         self.disconnect_button.set_enabled((connected or snapshot["ptt_uncertain"]) and not busy)
         for widget in (self.connection, self.radio, *self.fields.values()):
             widget.set_enabled(not connected and not busy)
+        self.browse_button.set_enabled(not connected and not busy and not self.browsing)
         self.load_button.set_enabled(not connected and not busy and snapshot["state"] not in ("Receiving", "Starting", "Stopping"))
         self.save_button.set_enabled(not busy)
         self.preview()

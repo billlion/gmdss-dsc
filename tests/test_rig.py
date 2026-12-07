@@ -88,7 +88,7 @@ class RigTests(unittest.TestCase):
 
     def test_missing_executable_reports_failure_without_leaking_resources(self):
         rig = RigController()
-        with self.assertRaisesRegex(RigError, "Cannot connect"):
+        with self.assertRaisesRegex(RigError, "Cannot start rigctld executable '/missing/rigctld-does-not-exist'"):
             rig.connect(RigSettings(executable="/missing/rigctld-does-not-exist"))
         self.assertIsNone(rig._process)
         self.assertIsNone(rig._log)
