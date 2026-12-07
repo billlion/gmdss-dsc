@@ -347,7 +347,6 @@ def serve(args):
         print("Browser login username: dsc", file=sys.stderr)
         print(f"Password for this run: {password}" if generated else "Password: from DSC_WEB_PASSWORD",
               file=sys.stderr)
-    print(f"DSC server listening on {args.host}:{args.port}. Ctrl+C stops the server.", file=sys.stderr)
     store = ProfileStore(args.config)
     profiles, default = store.read()
     name = args.profile or default
@@ -360,6 +359,7 @@ def serve(args):
     position_defaults.update({k: v for k, v in vars(args).items() if k in position_defaults})
     service = ReceiverService(settings=profile.audio if profile else None)
     configure_app(service, position_defaults, password, store, name)
+    print(f"Starting DSC server on {args.host}:{args.port}. Ctrl+C stops the server.", file=sys.stderr)
     ui.run(host=args.host, port=args.port, title="DSC receiver", reload=False, show=False,
            fastapi_docs=False, on_air=False, proxy_headers=False)
     return 0

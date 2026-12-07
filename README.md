@@ -163,6 +163,19 @@ Hamlib separately: it is an executable, not a Python dependency. Debian/Ubuntu:
 the [Hamlib project](https://github.com/Hamlib/Hamlib); on macOS install Hamlib
 with your package manager. Check `rigctld --version`. If it is not on `PATH`,
 enter the full path to `rigctld` / `rigctld.exe` in the browser or profile.
+The **Browse…** button beside the executable field lets you select the installed
+file while retaining the option to type a command or path. It browses the
+computer running DSC, including when you open the interface from a phone.
+Select a folder row and **Open folder**, then select `rigctld.exe` (Windows) or
+`rigctld` (Linux/macOS) and **Use executable**. Windows drives and common install
+folders are available under **Jump to folder**. Selecting a file does not run it.
+Use **List radio models** to check it, and **Save station** to retain the path.
+
+For example, the executable field on Windows might contain
+`C:\Program Files\hamlib-w64-4.7.2\bin\rigctld.exe`. Use the actual installed
+version's directory, with no surrounding quotes or command arguments. The `>`
+at the end of a Windows command prompt is not part of a filename. Keep the
+executable in its Hamlib installation alongside its supporting files.
 An installation path containing spaces is supported; enter the path without
 adding quote characters in the GUI.
 
@@ -170,8 +183,11 @@ The default connection mode starts a local helper when **Connect radio** is
 pressed, bound to `127.0.0.1` on an automatically selected port. It keeps the
 serial connection open until **Disconnect radio** or server shutdown. It
 disables Hamlib PTT by default (`-P NONE`) and its readback cache (`-C cache_timeout=0`),
-so verification requests new backend readings. Explicitly enabling CAT PTT for
-the IC-7100 or dummy changes this to `-P RIG`; see [amateur TX](docs/tx.md).
+so frequency/mode verification requests new backend readings. Enabling PTT
+selects `-P RIG`, `-P RTS` or `-P DTR`. Serial PTT can share the CAT port or
+use a separately selected port. The original IC-706 (model 3009) uses serial
+PTT; select RTS for Digirig Mobile. The IC-7100 supports CAT or serial PTT.
+See [amateur TX and IC-706/Digirig setup](docs/tx.md).
 **Connect radio**
 only reads the current state. **Tune USB** applies the requested tuning.
 
@@ -611,7 +627,7 @@ assert TestCall.from_frame(received.decoded.frame) == call
 - `position.py`: position providers, freshness checks and Maidenhead conversion.
 - `position_monitor.py`: shared background GPS polling and serialized TX reads.
 - `transmit.py`: CW identification and optional soundcard playback.
-- `ham_tx.py`: amateur allocation checks, one-shot messages and CAT PTT watchdog.
+- `ham_tx.py`: amateur allocation checks, one-shot messages and Hamlib PTT watchdog.
 - `web_tx.py`: explicit shared browser TX and abort controls.
 - `cli.py`: WAV/live input and JSON results.
 
